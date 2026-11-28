@@ -12,25 +12,30 @@ export async function parseIcyStream(
     const reader = body.getReader();
     const streamReader = new IcyStreamReader(reader);
 
-    while (!signal?.aborted) {
-        // Read-skip audio (size == metaint)
-        await streamReader.readBytes(metaint);  // nothing to do with returned audio
+    try {
+        while (!signal?.aborted) {
+            // Read-skip audio (size == metaint)
+            await streamReader.readBytes(metaint);  // nothing to do with returned audio
 
-        // Read length byte (size == 1)
-        const [lengthByte] = await streamReader.readBytes(1);
-        const metadataLength = 16 * lengthByte;
+            // Read length byte (size == 1)
+            const [lengthByte] = await streamReader.readBytes(1);
+            const metadataLength = 16 * lengthByte;
 
-        if (metadataLength === 0) {
-            continue;
+            if (metadataLength === 0) {
+                continue;
+            }
+
+            // Read metadata and decode
+            const metadataBytes = await streamReader.readBytes(metadataLength);
+            const decodedData = decodeMetadata(metadataBytes);
+
+            if (decodedData) {
+                onMetadata(decodedData);
+            }
         }
-
-        // Read metadata and decode
-        const metadataBytes = await streamReader.readBytes(metadataLength);
-        const decodedData = decodeMetadata(metadataBytes);
-
-        if (decodedData) {
-            onMetadata(decodedData);
-        }
+    } finally {
+        // Whatever the exit (abort, error, callback throwing), close the stream.
+        void reader.cancel().catch(() => {});
     }
 }
 
