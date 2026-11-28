@@ -37,7 +37,7 @@ export class App {
     private readonly confirmationDialog: ConfirmationDialog;
     private readonly inputDialog: InputDialog;
     private readonly topBar: TopBar;
-    private readonly metadataService: MetadataService;
+    private readonly metadataService: MetadataService | null;
     private readonly mediaSessionService: MediaSessionService | null;
 
     private readonly favoritesView: StationListView;
@@ -278,7 +278,7 @@ export class App {
         collection: Collection,
     ): Promise<void> {
         switch (actionId) {
-            case "rename-collection":
+            case "rename-collection": {
                 const name = await this.inputDialog.open({
                     title: "Rename collection",
                     placeholder: "Collection name",
@@ -292,8 +292,8 @@ export class App {
                 this.library.renameCollection(collection.id, name);
                 this.actionSheet.close();
                 break
-
-            case "delete-collection":
+            }
+            case "delete-collection": {
                 const confirmed = await this.confirmationDialog.open({
                     title: "Delete collection?",
                     message: "Are you sure you want to delete?",
@@ -313,9 +313,11 @@ export class App {
 
                 break
 
-            default:
+            }
+            default: {
                 this.actionSheet.close();
                 return;
+            }
         }
         saveLibrary(this.library);
         this.renderLibrary();
@@ -367,19 +369,19 @@ export class App {
         context: { inCollectionId: string | null }    
     ): Promise<void> {
         switch (actionId) {
-            case "toggle-favorite":
+            case "toggle-favorite": {
                 this.library.toggleStationFromCollection(
                     FAVORITES_COLLECTION_ID,
                     station.id
                 );
                 this.actionSheet.close();
                 break;
-
-            case "add-to-collection":
+            }
+            case "add-to-collection": {
                 this.openCollectionPicker(station);
                 return;
-
-            case "remove-from-collection":
+            }
+            case "remove-from-collection": {
                 if (context.inCollectionId) {
                     this.library.toggleStationFromCollection(
                         context.inCollectionId,
@@ -388,8 +390,8 @@ export class App {
                 }
                 this.actionSheet.close();
                 break;
-
-            case "delete-station":
+            }
+            case "delete-station": {
                 const confirmed = await this.confirmationDialog.open({
                     title: "Delete station?",
                     message: "Are you sure you want to delete?",
@@ -410,10 +412,11 @@ export class App {
                     this.player.reset();
                 }
                 break
-
-            default:
+            }
+            default: {
                 this.actionSheet.close();
                 return;
+            }
         }
 
         saveLibrary(this.library);
