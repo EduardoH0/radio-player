@@ -4,6 +4,7 @@ import type { HistoryEntry } from "../models/history-entry";
 
 export function createHistoryEntryElement(
     historyEntry: HistoryEntry,
+    onCopy: (ok: boolean) => void,
 ): HTMLDivElement {
 
     const element = document.createElement("div");
@@ -25,10 +26,10 @@ export function createHistoryEntryElement(
         <div class="history-entry-right">
             <button class="history-entry-copy-btn">
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" class="ionicon">
-                    <g transform="translate(110 -110)">
-                        <rect id="copy-fill" x="76" y="182" width="250" height="250" fill="none" stroke="none" stroke-width="32px"/>
+                    <g transform="translate(90 -90)">
+                        <rect id="copy-fill" x="90" y="190" width="250" height="250" fill="none" stroke="currentColor" stroke-width="32px"/>
                     </g>
-                    <rect id="copy-fill-2" x="76" y="182" width="250" height="250" fill="none" stroke="currentColor" stroke-width="32px"/>
+                    <rect id="copy-fill-2" x="90" y="190" width="250" height="250" fill="#f5f1e8" stroke="currentColor" stroke-width="32px"/>
                 </svg>
             </button>
         </div>
@@ -53,12 +54,14 @@ export function createHistoryEntryElement(
     const copyButton = element.querySelector<HTMLButtonElement>(".history-entry-copy-btn");
     copyButton?.addEventListener('click', async (event) => {
             event.stopPropagation();
-            await navigator.clipboard.writeText(historyEntry.title);
-            copyButton.classList.add("copied");
-
-            setTimeout(() => {
-                copyButton.classList.remove("copied");
-            }, 500)
+            try {
+                await navigator.clipboard.writeText(historyEntry.title);
+                copyButton.classList.add("copied");
+                setTimeout(() => copyButton.classList.remove("copied"), 200);
+                onCopy(true);
+            } catch {
+                onCopy(false);
+            }
     });
     
     return element;

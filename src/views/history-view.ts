@@ -6,6 +6,7 @@ import { createHistoryEntryElement } from "../elements/history-entry-element";
 export class HistoryView {
     private readonly header: HTMLDivElement;
     private readonly container: HTMLDivElement;
+    private readonly onCopy: (ok: boolean) => void;
     private readonly scrollRoot?: HTMLElement | null;
     private readonly onCompactTitleChange?: () => void;
 
@@ -16,11 +17,13 @@ export class HistoryView {
     constructor(
         header: HTMLDivElement,
         container: HTMLDivElement,
+        onCopy: (ok: boolean) => void,
         scrollRoot?: HTMLElement | null,
         onCompactTitleChange?: () => void,
     ) {
         this.header = header;
         this.container = container;
+        this.onCopy = onCopy;
         this.scrollRoot = scrollRoot;
         this.onCompactTitleChange = onCompactTitleChange;
 
@@ -32,14 +35,14 @@ export class HistoryView {
         this.onCompactTitleChange?.();
 
         for (const entry of entries) {
-            const element = createHistoryEntryElement(entry);
+            const element = createHistoryEntryElement(entry, this.onCopy);
             this.container.appendChild(element);
         }
         this.filter(this.query);
     }
 
     prepend(entry: HistoryEntry): void {
-        const element = createHistoryEntryElement(entry);
+        const element = createHistoryEntryElement(entry, this.onCopy);
         this.container.prepend(element);
     }
 
