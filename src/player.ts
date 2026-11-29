@@ -28,6 +28,7 @@ import type { MediaSessionService } from "./services/media-session";
 export type PlayerState = "idle" | "loading" | "playing" | "stopped";
 
 const LOAD_TIMEOUT_MS = 25000;
+const RETRY_DELAYS_MS = [1000, 3000, 6000, 15000, 30000];  // ~ 55s in total
 
 
 export class Player {
@@ -49,6 +50,8 @@ export class Player {
 
     /* Incremented to invalidate any in-flight load. */
     private requestId = 0;
+    private retryAttempt = 0;
+    private retryTimer: number | undefined;
 
     public constructor(
         metadataService: MetadataService | null,
@@ -77,29 +80,31 @@ export class Player {
 
         // Failures that happen while loading (corrupt file) or after playback started.
         this.audio.addEventListener("error", () => {
-            if (this.state === "loading" || this.state === "playing") {
-                console.error("Audio error:", this.audio.error);
-                this.stop();
-            }
+            console.error("Audio error:", this.audio.error);
+            this.handleStreamFailure();
         });
 
         // Call once audio is actually playing.
         this.audio.addEventListener("playing", () => {
             this.mediaSessionService?.activate()
         });
-        // Stream ended or the OS paused it, e.g. a phone call
-        const onStopped = () => {
-            if (this.state === "playing") {
-                this.stop();
-            }
-        }
-        this.audio.addEventListener("ended", onStopped);
-        this.audio.addEventListener("pause", onStopped);
+        // "pause" fires right before "ended" when a stream ends; let "ended"
+        // handle that case so it can reconnect instead of stopping.
+        this.audio.addEventListener("ended", () => {
+            console.log("Audio ended");
+            this.handleStreamFailure()
+        });
+        this.audio.addEventListener("pause", () => {
+            if (this.audio.ended) return;
+            // OS paused it, e.g. a phone call
+            if (this.state === "playing") this.stop()
+        });
 
         this.updateUi();
     }
 
-    public async play(station: RadioStation): Promise<void> {
+    public async play(station: RadioStation, isRetry: boolean = false): Promise<void> {
+        if (!isRetry) this.retryAttempt = 0;
         this.stop();  // IMPORTANT: reset all before moving forward
         const id = this.requestId;
 
@@ -112,11 +117,16 @@ export class Player {
             await this.withTimeout(this.loadStation(station), LOAD_TIMEOUT_MS);
             if (id !== this.requestId) return;  // superseded or cancelled
             this.state = "playing";
+            this.retryAttempt = 0;  // connected again: next drop gets a fresh set of retries
             this.updatePlaybackControls();
         } catch (error) {
             if (id !== this.requestId) return; // stale, ignore (e.g. AbortError)
             console.log(`Error loading station: ${error}`);
-            this.stop();
+            if (this.retryAttempt > 0) {
+                this.scheduleReconnect();  // a retry failed, try the next delay
+            } else {
+                this.stop();  // first load failed, likely a bad URL
+            }
         }
     }
 
@@ -150,6 +160,40 @@ export class Player {
 
         await this.play(this.currentStation);
     }
+
+    /** The stream died (network error, server closed it, fatal HLS error). */
+    private handleStreamFailure(): void {
+        const retrying = this.state === "loading" && this.retryAttempt > 0;
+        if (this.state === "playing" || retrying) {
+            this.scheduleReconnect();
+        } else if (this.state === "loading") {
+            this.stop();
+        }
+    }
+
+    private scheduleReconnect(): void {
+        const station = this.currentStation;
+        const delay = RETRY_DELAYS_MS[this.retryAttempt];
+
+        if (!station || delay === undefined) {
+            // Out of retries
+            this.retryAttempt = 0;
+            this.stop();
+            return;
+        }
+
+        this.retryAttempt++;
+        this.stop();  // drop the dead stream; increases `requestId`
+        this.state = "loading";
+        this.updateUi();
+
+        const id = this.requestId;
+        this.retryTimer = window.setTimeout(() => {
+            // The user pressed the button or switched station meanwhile.
+            if (id !== this.requestId) return;
+            void this.play(station, true);
+        }, delay);
+    }
     
     /** Cancels any pending load, releases the stream, udpates UI. */
     private halt(keepSession: boolean): void {
@@ -161,6 +205,8 @@ export class Player {
         }
         this.nowPlayingTitle = null;
         this.metadataService?.stop();
+        // `requestId` already protects from racing, but better to clean timers
+        window.clearTimeout(this.retryTimer);
         this.updateUi();
     }
 
@@ -271,7 +317,7 @@ export class Player {
                 } else {
                     // Died after playback had already started.
                     // Promise would have resolved already, so we have to handle the reset manually.
-                    this.stop();
+                    this.handleStreamFailure();
                 }
             });
         });
@@ -324,7 +370,7 @@ export class Player {
         this.buttonElement.dataset.state = this.state;
     }
 
-    updateSubtitle(): void {
+    private updateSubtitle(): void {
         const text = this.nowPlayingTitle ??
             this.currentStation?.tags?.join(" · ") ?? "";
         if (text !== this.subtitleMarquee.getText()) {
