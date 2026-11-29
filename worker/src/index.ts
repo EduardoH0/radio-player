@@ -6,6 +6,10 @@ interface Env {
     ENVIRONMENT: "development" | "production";
 }
 
+// How long EventSource waits before reconnecting after this stream ends
+// (upstream dropped, CPU limit hit, newtwork blip)
+const SSE_RETRY_MS = 3000;
+
 const encoder = new TextEncoder();
 
 export default {
@@ -143,7 +147,7 @@ function createMetadataStream(
             };
 
             // Send on connected to check everything working
-            send(": connected\n\n");
+            send(`retry: ${SSE_RETRY_MS}\n: connected\n\n`);
 
             // Keep connection active.
             // Avoid potential automatic closing of connection if idle for
@@ -162,17 +166,19 @@ function createMetadataStream(
                         },
                         abortController.signal
                     );
-
-                    if (!cancelled) {
-                        controller.close();
-                    }
                 } catch (error) {
+                    // Upstream dropped or sent garbage. End the SSE cleanly;
+                    // EventSource reconnects on its own and the 502 path handles
+                    // a station that stays down.
                     if (!cancelled) {
-                        controller.error(error);
+                        console.warn("Upstream metadata stream ended:", error);
                     }
                 } finally {
                     if (heartbeat) {
                         clearInterval(heartbeat);
+                    }
+                    if (!cancelled) {
+                        controller.close();
                     }
                 }
             })();
