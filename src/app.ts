@@ -25,6 +25,7 @@ import { HistoryView } from './views/history-view';
 import { type SheetAction, ActionSheet } from './elements/action-sheet';
 import { ConfirmationDialog } from './elements/confirmation-dialog';
 import { InputDialog } from './elements/input-dialog';
+import { Toast } from './elements/toast';
 import { TopBar } from './elements/top-bar';
 
 import { PlayHistory } from './models/play-history';
@@ -36,6 +37,7 @@ export class App {
     private readonly actionSheet: ActionSheet;
     private readonly confirmationDialog: ConfirmationDialog;
     private readonly inputDialog: InputDialog;
+    private readonly toast: Toast;
     private readonly topBar: TopBar;
     private readonly metadataService: MetadataService | null;
     private readonly mediaSessionService: MediaSessionService | null;
@@ -79,6 +81,7 @@ export class App {
         this.actionSheet = new ActionSheet();
         this.confirmationDialog = new ConfirmationDialog();
         this.inputDialog = new InputDialog();
+        this.toast = new Toast();
         this.library = loadLibrary();
         this.history = loadHistory();
 
@@ -122,6 +125,10 @@ export class App {
         this.historyView = new HistoryView(
             document.querySelector<HTMLDivElement>("#history-view-title")!,
             document.querySelector<HTMLDivElement>("#history-entries")!,
+            (ok) => this.toast.show(
+                ok ? "Title copied" : "Error copying title",
+                ok ? "info" : "error"
+            ),
             document.querySelector<HTMLDivElement>("#history-view-content"),
             () => this.syncTopBar()
         );

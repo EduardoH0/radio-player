@@ -410,23 +410,20 @@ button {
 }
 .history-entry-right {
     height: 100%;
-    width: 30px;
+    width: 25px;
     flex-shrink: 0;
     display: flex;
 }
 .history-entry-copy-btn {
     width: 100%;
 }
-.history-entry .history-entry-copy-btn svg #copy-fill,
+.history-entry .history-entry-copy-btn.copied svg #copy-fill,
 .history-entry:nth-child(2n) .history-entry-copy-btn.copied svg #copy-fill-2 {
     fill: var(--color-5);
-    stroke: var(--color-5);
 }
-
 .history-entry .history-entry-copy-btn.copied svg #copy-fill-2,
-.history-entry:nth-child(2n) .history-entry-copy-btn svg #copy-fill {
+.history-entry:nth-child(2n) .history-entry-copy-btn.copied svg #copy-fill {
     fill: var(--color-4);
-    stroke: var(--color-4);
 }
 .history-entry-content {
     flex-grow: 1;
@@ -709,4 +706,28 @@ button {
     font-size: 1.2rem;
     border-radius: 0;
     outline: 0;
+}
+.toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(160px + env(safe-area-inset-bottom));
+    transform: translate(-50%, 8px);
+    max-width: calc(100% - 32px);
+    padding: 2px 8px;
+    border: 2px solid var(--color-1);
+    box-shadow: 2px 2px var(--color-1);
+    color: var(--color-4);
+    background-color: var(--color-5);
+    pointer-events: none;
+    z-index: 1000;
+    opacity: 0;
+    transition: opacity 150ms, transform 150ms;
+}
+.toast.visible {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+.toast[data-type="error"] {
+    color: var(--color-1);
+    background-color: var(--color-6);
 }
