@@ -14,8 +14,8 @@ export async function parseIcyStream(
 
     try {
         while (!signal?.aborted) {
-            // Read-skip audio (size == metaint)
-            await streamReader.readBytes(metaint);  // nothing to do with returned audio
+            // Skip audio (size == metaint); only need metadata after it
+            await streamReader.skipBytes(metaint);  // nothing to do with returned audio
 
             // Read length byte (size == 1)
             const [lengthByte] = await streamReader.readBytes(1);
@@ -41,36 +41,57 @@ export async function parseIcyStream(
 
 
 class IcyStreamReader {
-    private buffer: Uint8Array;
+    private chunk: Uint8Array<ArrayBufferLike> = new Uint8Array(0);
+    private position: number = 0;  // next unread byte in `chunk`
     private reader: ReadableStreamDefaultReader<Uint8Array>;
 
     constructor(reader: ReadableStreamDefaultReader<Uint8Array>) {
-        this.buffer = new Uint8Array(0);
         this.reader = reader;
     }
 
-    async readBytes(count: number): Promise<Uint8Array> {
-        while (this.buffer.length < count) {
-            const { value, done } = await this.reader.read();
+    /** Discards `count` bytes without copying them (the audio). */
+    async skipBytes(count: number): Promise<void> {
+        while (count > 0) {
+            await this.ensureData();
+            const n = Math.min(count, this.chunk.length - this.position);
+            this.position += n;
+            count -= n;
+        }
+    }
 
+    /** Returns the next `count` bytes (length byte, metadata block). */
+    async readBytes(count: number): Promise<Uint8Array> {
+        const result = new Uint8Array(count);
+        let filled = 0;
+
+        while (filled < count) {
+            await this.ensureData();
+            const n = Math.min(
+                count - filled,
+                this.chunk.length - this.position
+            );
+            // subarray() is a view, not a copy; set() does the single copy
+            result.set(
+                this.chunk.subarray(this.position, this.position + n),
+                filled
+            );
+            this.position += n;
+            filled += n;
+        }
+
+        return result;
+    }
+
+    /** Loads the next network chunk once the current one is used up. */
+    private async ensureData(): Promise<void> {
+        while (this.position >= this.chunk.length) {
+            const { value, done } = await this.reader.read();
             if (done) {
                 throw new Error("Stream ended unexpectedly");
             }
-
-            // NOTE: We are creating new array and copying
-            // It is simple but not the most efficient. Track behaviour...
-            const next = new Uint8Array(this.buffer.length + value.length);
-            next.set(this.buffer);
-            next.set(value, this.buffer.length);  // add value with buffer.length offset
-
-            this.buffer = next;
+            this.chunk = value;
+            this.position = 0
         }
-
-        const result = this.buffer.slice(0, count);
-        // update buffer with offset for next read
-        this.buffer = this.buffer.slice(count);
-
-        return result;
     }
 }
 
