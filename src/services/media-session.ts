@@ -72,7 +72,7 @@ export class MediaSessionService {
         // MediaSessionPlaybackState can be "playing", "paused", "none"
         ms.playbackState =
             state === "playing" || state === "loading" ? "playing"
-            : state === "stopped" ? "paused"
+            : state === "stopped" || state === "interrupted" ? "paused"
             : "none";
         if (state === "playing") {
             // Live: no progress bar.
