@@ -25,10 +25,11 @@ import { type MetadataService } from "./services/metadata/metadata-service";
 import { MarqueeElement } from "./elements/marquee-element";
 import type { MediaSessionService } from "./services/media-session";
 
-export type PlayerState = "idle" | "loading" | "playing" | "stopped";
+export type PlayerState = "idle" | "loading" | "playing" | "stopped" | "interrupted";
 
 const LOAD_TIMEOUT_MS = 25000;
 const RETRY_DELAYS_MS = [1000, 3000, 6000, 15000, 30000];  // ~ 55s in total
+const INTERRUPTION_TIMEOUT_MS = 10 * 60_000;  // 10 minutes
 
 
 export class Player {
@@ -52,6 +53,7 @@ export class Player {
     private requestId = 0;
     private retryAttempt = 0;
     private retryTimer: number | undefined;
+    private interruptionTimer: number | undefined;
 
     public constructor(
         metadataService: MetadataService | null,
@@ -97,7 +99,19 @@ export class Player {
         this.audio.addEventListener("pause", () => {
             if (this.audio.ended) return;
             // OS paused it, e.g. a phone call
-            if (this.state === "playing") this.stop()
+            // if (this.state === "playing") this.stop()
+            // Our own pauses always change `state` first, so a pause while
+            // "playing" came from the OS (e.g. whatsapp audio, phone call...)
+            if (this.state === "playing") this.interrupt()
+        });
+        
+        // Browser (Android) resumes the element itself when it gets audio
+        // focus back. The buffered audio is stale, so reconnect to the live
+        // stream.
+        this.audio.addEventListener("play", () => {
+            if (this.state === "interrupted" && this.currentStation) {
+                void this.play(this.currentStation);
+            }
         });
 
         this.updateUi();
@@ -128,6 +142,16 @@ export class Player {
                 this.stop();  // first load failed, likely a bad URL
             }
         }
+    }
+
+    /** The OS took audio away temporarily. Keep the element attached so it can resume it. */
+    private interrupt(): void {
+        this.state = "interrupted";
+        this.halt(true);  // keep session, so browser has something to resume
+        // set time to stop audio on long interruptions (e.g. long phone call)
+        this.interruptionTimer = window.setTimeout(() => {
+            if (this.state === "interrupted") this.stop();
+        }, INTERRUPTION_TIMEOUT_MS);
     }
 
     public stop(): void {
@@ -207,6 +231,7 @@ export class Player {
         this.metadataService?.stop();
         // `requestId` already protects from racing, but better to clean timers
         window.clearTimeout(this.retryTimer);
+        window.clearTimeout(this.interruptionTimer);
         this.updateUi();
     }
 
@@ -353,6 +378,9 @@ export class Player {
                 icon = "pause.svg";
                 break;
             case "stopped":
+                icon = "play.svg";
+                break;
+            case "interrupted":
                 icon = "play.svg";
                 break;
             case "loading":
