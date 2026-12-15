@@ -1,4 +1,6 @@
+// app.ts
 import { Player } from './player';
+import { type Route, Router } from './router';
 
 import {
     ALL_STATIONS_COLLECTION_ID,
@@ -33,6 +35,7 @@ import { PlayHistory } from './models/play-history';
 
 export class App {
     private readonly player: Player;
+    private readonly router: Router;
     private readonly viewManager: ViewManager;
     private readonly actionSheet: ActionSheet;
     private readonly confirmationDialog: ConfirmationDialog;
@@ -54,6 +57,8 @@ export class App {
     private openCollectionId: string | null = null;
 
     constructor() {
+        this.router = new Router(route => this.applyRoute(route));
+
         this.metadataService = new MetadataService(
             [startIcyReader, startWorkerSse]
         );
@@ -149,9 +154,11 @@ export class App {
             this.library = library;
             saveLibrary(this.library);
             this.reset();
+            this.router.replace({ view: "favorites" });
         });
 
         this.reset();
+        this.router.start();
     }
 
     private async playAdjacent(step: 1 | -1): Promise<void> {
@@ -173,13 +180,10 @@ export class App {
             ?.addEventListener("click", () => { this.handleLibraryClick(); });
 
         document.querySelector<HTMLButtonElement>("#favorite-view-btn")
-            ?.addEventListener("click", () => {
-                this.activeCollectionId = null;
-                this.viewManager.show("favorites");
-        });
+            ?.addEventListener("click", () => this.router.go({ view: "favorites" }));
 
         document.querySelector<HTMLButtonElement>("#history-view-btn")
-            ?.addEventListener("click", () => { this.viewManager.show("history"); });
+            ?.addEventListener("click", () => this.router.go({ view: "history" }));
     }
 
     private reset(): void {
@@ -190,18 +194,37 @@ export class App {
         this.renderFavorites();
         this.renderLibrary();
         this.renderHistory();
+    }
 
-        this.viewManager.show("favorites");
+    private applyRoute(route: Route): void {
+        switch (route.view) {
+            case "favorites":
+                this.activeCollectionId = null;
+                break;
+            case "collection":
+                if (!this.collectionExists(route.id)) {
+                    this.router.replace({ view: "library" });  // deleted / other device
+                    return;
+                }
+                this.openCollection(route.id);
+                break;
+        }
+        this.viewManager.show(route.view);
+    }
+
+    private collectionExists(id: string): boolean {
+        return id === ALL_STATIONS_COLLECTION_ID
+            || this.library.userCollections.some(collection => collection.id === id);
     }
 
     private handleLibraryClick(): void {
         if (this.viewManager.mode === "collection") {
             this.openCollectionId = null;
-            this.viewManager.show("library");
+            this.router.go({ view: "library" });
         } else if (this.openCollectionId) {
-            this.viewManager.show("collection");
+            this.router.go({ view: "collection", id: this.openCollectionId });
         } else {
-            this.viewManager.show("library");
+            this.router.go({ view: "library" });
         }
     }
 
@@ -245,14 +268,16 @@ export class App {
         }
     }
 
-    private async selectCollection(collectionId: string): Promise<void> {
+    private selectCollection(collectionId: string): void {
+        this.router.go({ view: "collection", id: collectionId });
+    }
+
+    private openCollection(collectionId: string): void {
+        const isNew = this.openCollectionId !== collectionId;
         this.openCollectionId = collectionId;
-
         this.renderCollection(collectionId);
-        // Scroll only works when the element is visible (display != none).
-        this.collectionStationsView.resetScroll();
-        this.viewManager.show("collection");
-
+        // Back/forward into the same collection keeps the scroll
+        if (isNew) this.collectionStationsView.resetScroll();
         this.activeCollectionId = collectionId;
     }
 
