@@ -13,8 +13,8 @@ export function createStationElement(
     element.tabIndex = 0;
 
     element.innerHTML = `
-        <div class="station-left">
-            <svg viewBox="0 0 512 512"><path d="m96 448 320-192L96 64z"/></svg>
+        <div class="station-artwork">
+            <img src="" alt="">
         </div>
 
         <div class="station-content">
@@ -32,6 +32,7 @@ export function createStationElement(
     element.querySelector(".station-title")!.textContent = station.title;
     element.querySelector(".station-secondary")!.textContent = station.country ?? "";
     element.querySelector(".station-tags")!.textContent = station.tags?.join(" · ") ?? "";
+    element.querySelector<HTMLImageElement>(".station-artwork img")!.src = station.artwork ?? "";
 
     element.dataset.search = [
         station.title,

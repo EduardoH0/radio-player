@@ -316,37 +316,56 @@ button {
     color: var(--color-4);
     background-color: var(--color-5);
 }
-.stations .station.active .station-left {
-    visibility: visible;
-}
 
 .station,
 .collection {
-    width: 300px;
+    width: 340px;
+    box-sizing: border-box;
     font-size: 1rem;
-    padding: 10px;
+    border: 2px solid var(--color-1);
+    box-shadow: var(--padding-x) 4px 0 rgb(0, 0, 0, 0.2);
 
     display: flex;
-
-    border: 2px solid var(--color-1);
-    box-shadow: var(--padding-x) 4px var(--color-1);
+}
+.station {
+    height: 70px;
+    gap: 10px;
+    align-items: center;
 }
 .collection {
+    padding: 10px;
     padding-right: 2px;
 }
-.station-left, 
 .collection-left {
     height: 100%;
     width: 30px;
     flex-shrink: 0;
 }
-.station-left {
-    visibility: hidden;
-}
-.station-left svg,
 .collection-left svg {
     height: 20px;
     fill: currentColor;
+}
+.station-artwork {
+    height: 100%;
+    aspect-ratio: 1;
+    border-right: 2px solid var(--color-1);
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.station-artwork:has(img[src=""]) {
+    width: 10px;
+    border-right: none;
+}
+.station-artwork img[src=""] {
+    display: none;
+}
+.station-artwork img{
+    height: 100%;
+    width: 100%;
+    object-fit: contain;
+    display: block;
 }
 .station-content,
 .collection-content {
@@ -357,6 +376,9 @@ button {
     flex-direction: column;
     gap: 5px;
     pointer-events: none;
+}
+.station-content {
+    padding: 10px 10px 10px 0px;
 }
 .station-row-1,
 .station-row-2,
@@ -459,7 +481,7 @@ button {
     width: 94%;
     max-width: 400px;
     height: 60px;
-    padding: 8px 15px 5px 5px;
+    padding-right: 10px;
     box-sizing: border-box;
 
     background-color: var(--color-4);
@@ -470,19 +492,33 @@ button {
     overflow: clip;
     container-type: inline-size; /* Allows to use the actual current width of the #player for the player-button animations */
 }
-
-#player-row-1 {
-    display: flex;
-    overflow: hidden;
-}
-#player-live-dot {
-    width: 40px;
-    height: fit-content;
+#player-artwork {
+    height: 100%;
+    aspect-ratio: 1;
     flex-shrink: 0;
+    border-right: 1px solid var(--color-1);
 
     display: flex;
     align-items: center;
     justify-content: center;
+}
+#player-artwork img{
+    height: 100%;
+    width: 100%;
+    object-fit: contain;
+    display: block;
+}
+#player-artwork img[src=""] {
+    display: none;
+}
+#player-row-1 {
+    padding: 8px 0px 5px 5px;
+    box-sizing: border-box;
+    overflow: hidden;
+
+    display: flex;
+    justify-content: center;
+    gap: 10px;
 }
 #player-text-content {
     min-width: 0;

@@ -35,6 +35,7 @@ const INTERRUPTION_TIMEOUT_MS = 10 * 60_000;  // 10 minutes
 export class Player {
     private readonly audio: HTMLAudioElement;
 
+    private readonly artworkImage: HTMLImageElement;
     private readonly titleElement: HTMLDivElement;
     private readonly subtitleMarquee: MarqueeElement;
     private readonly buttonElement: HTMLButtonElement;
@@ -66,6 +67,8 @@ export class Player {
         this.onTitleChange = onTitleChange;
         this.audio = new Audio();
 
+        this.artworkImage = 
+            document.querySelector<HTMLImageElement>("#player-artwork img")!;
         this.titleElement =
             document.querySelector<HTMLDivElement>("#player-title")!;
         this.subtitleMarquee = new MarqueeElement(
@@ -367,6 +370,7 @@ export class Player {
     }
 
     private updateStationInfo(): void {
+        this.artworkImage.src = this.currentStation?.artwork ?? `${import.meta.env.BASE_URL}icons/icon-192.png`;
         this.titleElement.textContent = this.currentStation?.title ?? "...";
         this.updateSubtitle();
     }

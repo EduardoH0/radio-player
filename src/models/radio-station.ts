@@ -7,6 +7,6 @@ export interface RadioStation {
     url: string;
     country?: string;
     quality?: string;
-    image?: string;
     tags?: string[];
+    artwork?: string;
 }
