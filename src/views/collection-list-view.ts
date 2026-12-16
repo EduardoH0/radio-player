@@ -1,6 +1,8 @@
 // collection-list-view.ts
-import type { Collection } from "../models/radio-collection";
-import { createCollectionElement } from "../elements/collection-element";
+import {
+    type CollectionListItem,
+    createCollectionElement
+} from "../elements/collection-element";
 import { type InputDialog } from "../elements/input-dialog";
 import { RadioCollection } from "../models/radio-collection";
 
@@ -10,7 +12,7 @@ export class CollectionListView {
     private readonly inputDialog: InputDialog;
     private readonly createCollectionButton: HTMLButtonElement;
     private readonly onSelect: (collectionId: string) => void;
-    private readonly onOpenActions: (collection: Collection) => void;
+    private readonly onOpenActions: (collection: CollectionListItem) => void;
     private readonly onCreate: (collectionName: string) => void;
 
     private query: string = "";
@@ -19,7 +21,7 @@ export class CollectionListView {
         container: HTMLDivElement,
         inputDialog: InputDialog,
         onSelect: (collectionId: string) => void,
-        onOpenActions: (collection: Collection) => void,
+        onOpenActions: (collection: CollectionListItem) => void,
         onCreate: (collectionName: string) => void,
     ) {
         this.container = container;
@@ -35,7 +37,7 @@ export class CollectionListView {
         });
     }
 
-    render(collections: Collection[]): void {
+    render(collections: CollectionListItem[]): void {
         this.container.replaceChildren();
 
         for (const collection of collections) {

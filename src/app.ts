@@ -8,7 +8,7 @@ import {
     RadioLibrary
 } from './models/radio-library';
 import type { RadioStation } from './models/radio-station';
-import type { Collection } from './models/radio-collection';
+import type { CollectionListItem } from './elements/collection-element';
 
 import type { LibraryRepository } from './services/library-repository';
 import { attachImportControl } from './services/import-control';
@@ -259,7 +259,7 @@ export class App {
     }
 
     private renderLibrary(): void {
-        const allCollections: Collection[] = [
+        const allCollections: CollectionListItem[] = [
             { id: ALL_STATIONS_COLLECTION_ID, name: "All stations" },
             ...this.library.userCollections,
         ];
@@ -296,7 +296,7 @@ export class App {
     }
 
     private openCollectionMenu(
-        collection: Collection
+        collection: CollectionListItem
     ): void {
         const actions: SheetAction[] = [];
 
@@ -321,7 +321,7 @@ export class App {
 
     async handleCollectionAction(
         actionId: string,
-        collection: Collection,
+        collection: CollectionListItem,
     ): Promise<void> {
         switch (actionId) {
             case "rename-collection": {
