@@ -1,9 +1,5 @@
 // radio-collection.ts
 
-export interface Collection {
-    id: string,
-    name: string
-}
 
 export class RadioCollection {
     public readonly id: string;

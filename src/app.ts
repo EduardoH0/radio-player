@@ -8,10 +8,11 @@ import {
     RadioLibrary
 } from './models/radio-library';
 import type { RadioStation } from './models/radio-station';
-import type { Collection } from './models/radio-collection';
+import type { CollectionListItem } from './elements/collection-element';
 
+import type { LibraryRepository } from './services/library-repository';
 import { attachImportControl } from './services/import-control';
-import { loadHistory, loadLibrary, saveHistory, saveLibrary } from './services/storage';
+import { loadHistory, saveHistory } from './services/storage';
 
 import { MetadataService } from './services/metadata/metadata-service';
 import { startIcyReader } from './services/metadata/icy-reader';
@@ -42,6 +43,7 @@ export class App {
     private readonly inputDialog: InputDialog;
     private readonly toast: Toast;
     private readonly topBar: TopBar;
+    private readonly libraryRepository: LibraryRepository;
     private readonly metadataService: MetadataService | null;
     private readonly mediaSessionService: MediaSessionService | null;
 
@@ -56,7 +58,8 @@ export class App {
     private activeCollectionId: string | null = null;
     private openCollectionId: string | null = null;
 
-    constructor() {
+    constructor(libraryRepository: LibraryRepository) {
+        this.libraryRepository = libraryRepository;
         this.router = new Router(route => this.applyRoute(route));
 
         this.metadataService = new MetadataService(
@@ -87,7 +90,7 @@ export class App {
         this.confirmationDialog = new ConfirmationDialog();
         this.inputDialog = new InputDialog();
         this.toast = new Toast();
-        this.library = loadLibrary();
+        this.library = new RadioLibrary([], []);
         this.history = loadHistory();
 
         this.topBar = new TopBar(
@@ -122,7 +125,7 @@ export class App {
             collection => { this.openCollectionMenu(collection) },
             collectionName => { 
                 this.library.createCollection(collectionName);
-                saveLibrary(this.library);
+                this.persistLibrary();
                 this.renderLibrary();
             }
         );
@@ -152,11 +155,15 @@ export class App {
 
         attachImportControl(library => {
             this.library = library;
-            saveLibrary(this.library);
+            this.persistLibrary();
             this.reset();
             this.router.replace({ view: "favorites" });
         });
 
+    }
+
+    async start(): Promise<void> {
+        this.library = await this.libraryRepository.load();
         this.reset();
         this.router.start();
     }
@@ -173,6 +180,13 @@ export class App {
 
     private syncTopBar(): void {
         this.topBar.setTitle(this.viewManager.activeView?.compactTitle ?? null);
+    }
+
+    private persistLibrary(): void {
+        this.libraryRepository.save(this.library).catch((error: unknown) => {
+            console.error("Failed to save library", error);
+            this.toast.show("Could not save changes", "error");
+        });
     }
 
     private attachNavigation(): void {
@@ -245,7 +259,7 @@ export class App {
     }
 
     private renderLibrary(): void {
-        const allCollections: Collection[] = [
+        const allCollections: CollectionListItem[] = [
             { id: ALL_STATIONS_COLLECTION_ID, name: "All stations" },
             ...this.library.userCollections,
         ];
@@ -282,7 +296,7 @@ export class App {
     }
 
     private openCollectionMenu(
-        collection: Collection
+        collection: CollectionListItem
     ): void {
         const actions: SheetAction[] = [];
 
@@ -307,7 +321,7 @@ export class App {
 
     async handleCollectionAction(
         actionId: string,
-        collection: Collection,
+        collection: CollectionListItem,
     ): Promise<void> {
         switch (actionId) {
             case "rename-collection": {
@@ -351,7 +365,7 @@ export class App {
                 return;
             }
         }
-        saveLibrary(this.library);
+        this.persistLibrary();
         this.renderLibrary();
     }
 
@@ -451,7 +465,7 @@ export class App {
             }
         }
 
-        saveLibrary(this.library);
+        this.persistLibrary();
         this.renderFavorites();
         this.renderLibrary();
         if (this.openCollectionId) {
@@ -472,7 +486,7 @@ export class App {
 
         this.actionSheet.open(actions, collectionId => {
             this.library.toggleStationFromCollection(collectionId, station.id);
-            saveLibrary(this.library);
+            this.persistLibrary();
 
             if (this.openCollectionId) {
                 this.renderCollection(this.openCollectionId);

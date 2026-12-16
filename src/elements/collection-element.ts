@@ -1,11 +1,14 @@
 // collection-element.ts
-import type { Collection } from "../models/radio-collection";
 
+export interface CollectionListItem {
+    id: string,
+    name: string
+}
 
 export function createCollectionElement(
-    collection: Collection,
+    collection: CollectionListItem,
     onSelect: (collectionId: string) => void,
-    onOpenActions: (collection: Collection) => void,
+    onOpenActions: (collection: CollectionListItem) => void,
 ): HTMLDivElement {
 
     const element = document.createElement("div");
