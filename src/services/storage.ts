@@ -1,26 +1,28 @@
 // storage.ts
 import { RadioLibrary } from '../models/radio-library'
-import { type RadioStation } from "../models/radio-station";
-import { RadioCollection } from "../models/radio-collection";
 import { PlayHistory } from "../models/play-history";
 import type { HistoryEntry } from "../models/history-entry";
+import { libraryFromData, libraryToData, type LibraryData } from './library-serialization';
 
 const LIBRARY_STORAGE_KEY = "radio-player-library";
 const HISTORY_STORAGE_KEY = "radio-player-history";
 
-interface LoadedCollectionData {
-    id: string,
-    name: string,
-    stationIds?: string[]
-}
-
-interface LoadedLibraryData {
-    stations?: RadioStation[],
-    collections?: LoadedCollectionData[]
-}
-
 interface LoadedHistoryData {
     entries?: HistoryEntry[]
+}
+
+export function loadLibrary(): RadioLibrary {
+    const value = localStorage.getItem(LIBRARY_STORAGE_KEY);
+    return value
+        ? libraryFromData(JSON.parse(value) as LibraryData)
+        : new RadioLibrary([], []);
+}
+
+export function saveLibrary(library: RadioLibrary): void {
+    localStorage.setItem(
+        LIBRARY_STORAGE_KEY,
+        JSON.stringify(libraryToData(library)),
+    );
 }
 
 export function loadHistory(): PlayHistory {
@@ -41,40 +43,5 @@ export function saveHistory(history: PlayHistory): void {
     localStorage.setItem(
         HISTORY_STORAGE_KEY,
         JSON.stringify({ entries: history.entries })
-    );
-}
-
-export function loadLibrary(): RadioLibrary {
-    const value = localStorage.getItem(LIBRARY_STORAGE_KEY);
-
-    if (!value) {
-        return new RadioLibrary([], []);
-    }
-
-    const data = JSON.parse(value) as LoadedLibraryData;
-
-    const collections = (data.collections ?? []).map(
-        collection => 
-            new RadioCollection(
-                collection.id ?? crypto.randomUUID(),
-                collection.name,
-                collection.stationIds ?? []
-            ),
-    );
-
-    return new RadioLibrary(
-        data.stations ?? [],
-        collections
-    );
-}
-
-
-export function saveLibrary(library: RadioLibrary): void {
-    localStorage.setItem(
-        LIBRARY_STORAGE_KEY,
-        JSON.stringify({
-            stations: library.stations,
-            collections: library.collections
-        }),
     );
 }
