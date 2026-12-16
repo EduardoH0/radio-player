@@ -366,6 +366,7 @@ button {
     width: 100%;
     object-fit: contain;
     display: block;
+    background-color: var(--color-2);
 }
 .station-content,
 .collection-content {
@@ -507,6 +508,7 @@ button {
     width: 100%;
     object-fit: contain;
     display: block;
+    background-color: var(--color-2);
 }
 #player-artwork img[src=""] {
     display: none;
