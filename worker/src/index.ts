@@ -156,6 +156,8 @@ function createMetadataStream(
                 send(": keep-alive\n\n");
             }, 15_000);
 
+            // we want start to finish setup immediately, not wait until the radio
+            // stops brodcasting. Achieved via `void`.
             void (async () => {
                 try {
                     await parseIcyStream(
