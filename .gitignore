@@ -25,8 +25,11 @@ dist-ssr
 
 junk/
 certs/
+images/
+docs/
 
 worker/.wrangler/
+worker/src/stations.ts
 
 .envrc
 .env
