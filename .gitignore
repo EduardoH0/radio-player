@@ -31,5 +31,8 @@ docs/
 worker/.wrangler/
 worker/src/stations.ts
 
+api/.wrangler/
+api/.dev.vars
+
 .envrc
 .env
