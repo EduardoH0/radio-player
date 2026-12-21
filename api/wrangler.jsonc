@@ -5,7 +5,8 @@
     "compatibility_date": "2026-11-10",
 
     "vars": {
-        "ENVIRONMENT": "development"
+        "ENVIRONMENT": "development",
+        "PUBLIC_IMAGES_BASE": ""
     },
     "r2_buckets": [
         {
@@ -17,7 +18,8 @@
     "env": {
         "production": {
             "vars": {
-                "ENVIRONMENT": "production"
+                "ENVIRONMENT": "production",
+                "PUBLIC_IMAGES_BASE": ""
             },
             "r2_buckets": [
                 {
