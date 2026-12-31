@@ -19,8 +19,8 @@ export default {
         // CORS access control
         const allowedOrigins = env.ENVIRONMENT === "development"
             ? new Set([
-                "http://localhost:5173",
-                "https://localhost:5173",
+                "http://localhost:5175",
+                "https://localhost:5175",
                 "https://eduardoh0.github.io"
             ])
             : new Set([
