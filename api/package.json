@@ -8,12 +8,15 @@
     "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "wrangler dev --port 8788",
     "deploy": "wrangler deploy --env production",
+    "check": "tsc --noEmit && wrangler deploy --env production --dry-run",
     "types": "wrangler types"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "devDependencies": {
-    "wrangler": "^4.176.0"
+    "@cloudflare/workers-types": "^5.20261229.1",
+    "typescript": "^7.1.2",
+    "wrangler": "^4.177.0"
   }
 }
