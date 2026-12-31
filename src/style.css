@@ -160,7 +160,7 @@ button {
 }
 
 #top-nav-search-btn,
-#import-library-btn {
+#account-btn {
     width: var(--side-elements-width);
     aspect-ratio: 1/1;
     color: var(--color-1);
@@ -173,9 +173,12 @@ button {
 #top-nav-search-btn {
     margin-left: auto;
 }
-#import-library-btn {
-    background-color: var(--color-6);
+#account-btn {
     margin-right: auto;
+}
+#account-btn.signed-in #login-body-fill,
+#account-btn.signed-in #login-head-fill {
+    fill: var(--color-5);
 }
 #bottom-nav {
     width: 100%;
@@ -750,6 +753,7 @@ button {
     left: 50%;
     bottom: calc(160px + env(safe-area-inset-bottom));
     transform: translate(-50%, 8px);
+    width: max-content;
     max-width: calc(100% - 32px);
     padding: 2px 8px;
     border: 2px solid var(--color-1);

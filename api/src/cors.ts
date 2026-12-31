@@ -1,5 +1,5 @@
 // cors.ts
-const DEV_ORIGINS = ["http://localhost:5173", "https://localhost:5173"]
+const DEV_ORIGINS = ["http://localhost:5175", "https://localhost:5175"]
 const PROD_ORIGINS = ["https://eduardoh0.github.io"]
 
 export function corsHeaders(request: Request, env: Env): Headers | null {

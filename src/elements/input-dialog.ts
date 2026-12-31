@@ -37,6 +37,7 @@ export class InputDialog {
             const name = this.input.value.trim();
             if (!name) {
                 this.close(null);
+                return;
             }
             this.close(name);
         });
@@ -51,7 +52,7 @@ export class InputDialog {
         actions.append(this.cancelButton, this.confirmButton);
 
         this.dialog = document.createElement("div");
-        this.dialog.className = "confirmation-dialog-content";
+        this.dialog.className = "input-dialog-content";
         this.dialog.append(this.title, this.input, actions);
 
         this.root = document.createElement("div");

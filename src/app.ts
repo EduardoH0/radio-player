@@ -2,6 +2,10 @@
 import { Player } from './player';
 import { type Route, Router } from './router';
 
+import { LibraryAuthError, LibraryConflictError } from './services/library-repository';
+import { isApiConfigured } from './services/api-client';
+import { isSignedIn, signIn, signOut } from './services/session';
+
 import {
     ALL_STATIONS_COLLECTION_ID,
     FAVORITES_COLLECTION_ID,
@@ -57,6 +61,7 @@ export class App {
     private activeStationId: string | null = null;
     private activeCollectionId: string | null = null;
     private openCollectionId: string | null = null;
+    private reloading: boolean = false;
 
     constructor(libraryRepository: LibraryRepository) {
         this.libraryRepository = libraryRepository;
@@ -153,19 +158,55 @@ export class App {
 
         this.attachNavigation();
 
-        attachImportControl(library => {
+        const openImportPicker = attachImportControl(library => {
             this.library = library;
             this.persistLibrary();
             this.reset();
             this.router.replace({ view: "favorites" });
         });
 
+        const accountBtn = document.querySelector<HTMLButtonElement>("#account-btn");
+        accountBtn?.classList.toggle("signed-in", isSignedIn());
+        accountBtn?.addEventListener("click", () => { this.openAccountMenu(openImportPicker); });
     }
 
     async start(): Promise<void> {
         this.library = await this.libraryRepository.load();
         this.reset();
         this.router.start();
+    }
+
+    private openAccountMenu(openImportPicker: () => void): void {
+        const actions: SheetAction[] = [{ id: "import", label: "Import library" }];
+        if (isApiConfigured()) {
+            actions.push(isSignedIn()
+                ? { id: "sign-out", label: "Sign out" }
+                : { id: "sign-in", label: "Sign in" });
+        }
+
+        this.actionSheet.open(actions, actionId => {
+            this.actionSheet.close();
+            switch (actionId) {
+                case "import": openImportPicker(); break;
+                case "sign-out": signOut(); break;
+                case "sign-in": void this.promptSignIn(); break;
+            }
+        });
+    }
+
+    private async promptSignIn(): Promise<void> {
+        const token = await this.inputDialog.open({
+            title: "Sign in",
+            placeholder: "API token",
+            confirmText: "Sign in",
+        });
+        if (!token) return;
+
+        try {
+            if (!await signIn(token)) this.toast.show("Invalid token", "error");
+        } catch {
+            this.toast.show("Could not reach the server", "error");
+        }
     }
 
     private async playAdjacent(step: 1 | -1): Promise<void> {
@@ -184,9 +225,37 @@ export class App {
 
     private persistLibrary(): void {
         this.libraryRepository.save(this.library).catch((error: unknown) => {
+            if (error instanceof LibraryConflictError) {
+                this.toast.show("Library changed on another device. Reloaded.", "error", 3000);
+                void this.reloadLibrary();
+                return;
+            }
+            if (error instanceof LibraryAuthError) {
+                signOut();
+                return;
+            }
             console.error("Failed to save library", error);
             this.toast.show("Could not save changes", "error");
         });
+    }
+
+    private async reloadLibrary(): Promise<void> {
+        if (this.reloading) return;  // several queued saves can fail the same way
+        this.reloading = true;
+        try {
+            this.library = await this.libraryRepository.load();
+            this.reset();
+            this.router.replace({ view: "favorites" });
+        } catch (error) {
+            if (error instanceof LibraryAuthError) {
+                signOut();
+                return
+            }
+            console.error("Failed to reload library", error);
+            this.toast.show("Could not reload library", "error");
+        } finally {
+            this.reloading = false;
+        }
     }
 
     private attachNavigation(): void {
