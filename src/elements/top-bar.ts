@@ -80,6 +80,11 @@ export class TopBar {
         this.setSearching(false);
     }
 
+    setSearchAvailable(available: boolean): void {
+        if (!available) this.setSearching(false);
+        this.searchBtn.hidden = !available;
+    }
+
     private setSearching(on: boolean): void {
         this.searching = on;
         this.searchField.hidden = !on;
