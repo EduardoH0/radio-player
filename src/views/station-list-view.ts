@@ -4,7 +4,7 @@ import { createStationElement } from "../elements/station-element";
 
 
 export class StationListView {
-    private readonly header: HTMLDivElement;
+    private readonly header: HTMLElement;
     private readonly container: HTMLDivElement;
     private readonly onSelect: (station: RadioStation) => void;
     private readonly onOpenActions: (station: RadioStation) => void;
@@ -16,7 +16,7 @@ export class StationListView {
     private query: string = "";
 
     constructor(
-        header: HTMLDivElement,
+        header: HTMLElement,
         container: HTMLDivElement,
         onSelect: (station: RadioStation) => void,
         onOpenActions: (station: RadioStation) => void,

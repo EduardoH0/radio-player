@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+    <g transform="translate(40 30)">
+        <circle id="login-head-fill" r="100" cx="260" cy="130" fill="none" stroke="none" stroke-width="50"/>
+        <path id="login-body-fill" d="M60 450 A 200 200 0 0 1 460 450"
+            fill="none" stroke="none" stroke-width="50"/>
+    </g>
+    <circle r="100" cx="260" cy="130" fill="none" stroke="currentColor" stroke-width="50"/>
+    <path d="M60 450 A 200 200 0 0 1 460 450"
+        fill="none" stroke="currentColor" stroke-width="50"/>
+</svg>

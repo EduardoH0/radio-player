@@ -28,6 +28,8 @@ import { ViewManager } from './views/view-manager';
 import { StationListView, setActiveStation } from './views/station-list-view';
 import { CollectionListView, setActiveCollection } from './views/collection-list-view';
 import { HistoryView } from './views/history-view';
+import { StationEditorView } from './views/station-editor-view';
+import type { StationDraft } from './views/station-fields';
 
 import { type SheetAction, ActionSheet } from './elements/action-sheet';
 import { ConfirmationDialog } from './elements/confirmation-dialog';
@@ -55,6 +57,7 @@ export class App {
     private readonly collectionStationsView: StationListView;
     private readonly libraryView: CollectionListView;
     private readonly historyView: HistoryView;
+    private readonly stationEditorView: StationEditorView;
 
     private library: RadioLibrary;
     private history: PlayHistory;
@@ -62,6 +65,7 @@ export class App {
     private activeCollectionId: string | null = null;
     private openCollectionId: string | null = null;
     private reloading: boolean = false;
+    private openImportPicker: () => void;
 
     constructor(libraryRepository: LibraryRepository) {
         this.libraryRepository = libraryRepository;
@@ -104,18 +108,18 @@ export class App {
             document.querySelector<HTMLDivElement>("#top-nav-search-field")!,
             document.querySelector<HTMLInputElement>("#top-nav-search-input")!,
             document.querySelector<HTMLButtonElement>("#top-nav-clear-search-btn")!,
-            query => { this.viewManager.activeView?.filter(query); }
+            query => { this.viewManager.activeView?.filter?.(query); }
         );
 
         this.favoritesView = new StationListView(
-            document.querySelector<HTMLDivElement>("#favorite-view-title")!,
+            document.querySelector<HTMLElement>("#favorite-view-title")!,
             document.querySelector<HTMLDivElement>("#favorite-stations")!,
             station => { void this.selectStation(station); },
             station => { this.openStationMenu(station, { inCollectionId: null }) }
         );
 
         this.collectionStationsView = new StationListView(
-            document.querySelector<HTMLDivElement>("#collection-view-title")!,
+            document.querySelector<HTMLElement>("#collection-view-title")!,
             document.querySelector<HTMLDivElement>("#collection-stations")!,
             station => { void this.selectStation(station); },
             station => { this.openStationMenu(station, { inCollectionId: this.openCollectionId }) },
@@ -125,18 +129,13 @@ export class App {
 
         this.libraryView = new CollectionListView(
             document.querySelector<HTMLDivElement>("#collections")!,
-            this.inputDialog,
             collectionId => { void this.selectCollection(collectionId); } ,
             collection => { this.openCollectionMenu(collection) },
-            collectionName => { 
-                this.library.createCollection(collectionName);
-                this.persistLibrary();
-                this.renderLibrary();
-            }
+            () => { this.openLibraryAddMenu(); }
         );
 
         this.historyView = new HistoryView(
-            document.querySelector<HTMLDivElement>("#history-view-title")!,
+            document.querySelector<HTMLElement>("#history-view-title")!,
             document.querySelector<HTMLDivElement>("#history-entries")!,
             (ok) => this.toast.show(
                 ok ? "Title copied" : "Error copying title",
@@ -146,19 +145,36 @@ export class App {
             () => this.syncTopBar()
         );
 
+        this.stationEditorView = new StationEditorView(
+            document.querySelector<HTMLElement>("#station-view-title")!,
+            document.querySelector<HTMLFormElement>("#station-form")!,
+            {
+                onSave: (draft, original) => { this.saveStation(draft, original); },
+                onCancel: () => { history.back(); },
+                onTestStream: (url, title) => this.player.play({ id: "preview", title, url }),
+                confirmSaveUntested: () => this.confirmationDialog.open({
+                    title: "Stream didn't play",
+                    message: "Save the station anyway?",
+                    confirmText: "Save",
+                }),
+            }
+        );
+
         this.viewManager.register("favorites", this.favoritesView);
         this.viewManager.register("collection", this.collectionStationsView);
         this.viewManager.register("library", this.libraryView);
         this.viewManager.register("history", this.historyView);
+        this.viewManager.register("station", this.stationEditorView);
 
         this.viewManager.onShow = () => {
             this.topBar.closeSearch();
+            this.topBar.setSearchAvailable(Boolean(this.viewManager.activeView?.filter));
             this.syncTopBar();
         }
 
         this.attachNavigation();
 
-        const openImportPicker = attachImportControl(library => {
+        this.openImportPicker = attachImportControl(library => {
             this.library = library;
             this.persistLibrary();
             this.reset();
@@ -166,8 +182,11 @@ export class App {
         });
 
         const accountBtn = document.querySelector<HTMLButtonElement>("#account-btn");
-        accountBtn?.classList.toggle("signed-in", isSignedIn());
-        accountBtn?.addEventListener("click", () => { this.openAccountMenu(openImportPicker); });
+        if (accountBtn) {
+            accountBtn.hidden = !isApiConfigured();  // nothing to show without an API
+            accountBtn?.classList.toggle("signed-in", isSignedIn());
+            accountBtn?.addEventListener("click", () => { this.openAccountMenu(); });
+        }
     }
 
     async start(): Promise<void> {
@@ -176,21 +195,23 @@ export class App {
         this.router.start();
     }
 
-    private openAccountMenu(openImportPicker: () => void): void {
-        const actions: SheetAction[] = [{ id: "import", label: "Import library" }];
-        if (isApiConfigured()) {
-            actions.push(isSignedIn()
-                ? { id: "sign-out", label: "Sign out" }
-                : { id: "sign-in", label: "Sign in" });
-        }
-
-        this.actionSheet.open(actions, actionId => {
-            this.actionSheet.close();
-            switch (actionId) {
-                case "import": openImportPicker(); break;
-                case "sign-out": signOut(); break;
-                case "sign-in": void this.promptSignIn(); break;
+    private openAccountMenu(): void {
+        const action: SheetAction = isSignedIn()
+            ? { 
+                id: "sign-out",
+                label: "Sign out",
+                icon: `${import.meta.env.BASE_URL}icons/logout.svg`
             }
+            : {
+                id: "sign-in",
+                label: "Sign in",
+                icon: `${import.meta.env.BASE_URL}icons/login.svg`
+            };
+
+        this.actionSheet.open([action], actionId => {
+            this.actionSheet.close();
+            if (actionId === "sign-out") signOut();
+            else void this.promptSignIn();
         });
     }
 
@@ -207,6 +228,57 @@ export class App {
         } catch {
             this.toast.show("Could not reach the server", "error");
         }
+    }
+
+    private openLibraryAddMenu(): void {
+        const actions: SheetAction[] = [
+            {
+                id: "new-collection",
+                label: "New collection",
+                icon: `${import.meta.env.BASE_URL}icons/folder.svg`
+            },
+            {
+                id: "add-station",
+                label: "Add station",
+                icon: `${import.meta.env.BASE_URL}icons/radio-antenna.svg`
+            },
+            {
+                id: "import-library",
+                label: "Import library",
+                icon: `${import.meta.env.BASE_URL}icons/library.svg`
+            },
+        ];
+
+        this.actionSheet.open(actions, actionId => {
+            this.actionSheet.close();
+            switch (actionId) {
+                case "new-collection": void this.promptNewCollection(); break;
+                case "add-station": this.router.go({ view: "station", id: null }); break;
+                case "import-library": void this.confirmImport(); break;
+            }
+        });
+    }
+
+    private async promptNewCollection(): Promise<void> {
+        const name = await this.inputDialog.open({
+            title: "New collection",
+            placeholder: "Collection name",
+            confirmText: "Create",
+        });
+        if (name === null) return;
+
+        this.library.createCollection(name);
+        this.persistLibrary();
+        this.renderLibrary();
+    }
+
+    private async confirmImport(): Promise<void> {
+        const confirmed = await this.confirmationDialog.open({
+            title: "Import library?",
+            message: "This replaces your current library. It can't be undone.",
+            confirmText: "Import",
+        });
+        if (confirmed) this.openImportPicker();
     }
 
     private async playAdjacent(step: 1 | -1): Promise<void> {
@@ -258,6 +330,26 @@ export class App {
         }
     }
 
+    private saveStation(draft: StationDraft, original: RadioStation | null): void {
+        const { title, url } = draft;
+        if (!title || !url ) return;  // the form's `required` already guarantess both
+
+        const station: RadioStation = {
+            ...draft,
+            id: original?.id ?? crypto.randomUUID(),
+            title,
+            url,
+        };
+        if (original) this.library.updateStation(station);
+        else this.library.addStation(station);
+
+        this.persistLibrary();
+        this.renderFavorites();
+        this.renderLibrary();
+        if (this.openCollectionId) this.renderCollection(this.openCollectionId);
+        history.back();
+    }
+
     private attachNavigation(): void {
         document.querySelector<HTMLButtonElement>("#library-view-btn")
             ?.addEventListener("click", () => { this.handleLibraryClick(); });
@@ -290,6 +382,14 @@ export class App {
                     return;
                 }
                 this.openCollection(route.id);
+                break;
+            case "station":
+                const station = route.id ? this.library.getStation(route.id) : null;
+                if (route.id && !station) {
+                    this.router.replace({ view: "library" });  // deleted / other device
+                    return;
+                }
+                this.stationEditorView.open(station ?? null);
                 break;
         }
         this.viewManager.show(route.view);
@@ -446,6 +546,11 @@ export class App {
 
         const actions: SheetAction[] = [
             {
+                id: "edit-station",
+                label: "Edit station",
+                icon: `${import.meta.env.BASE_URL}icons/edit.svg`
+            },
+            {
                 id: "toggle-favorite",
                 label: isFavorite ? "Remove from favorites" : "Add to favorites",
                 icon: isFavorite
@@ -484,6 +589,11 @@ export class App {
         context: { inCollectionId: string | null }    
     ): Promise<void> {
         switch (actionId) {
+            case "edit-station": {
+                this.actionSheet.close();
+                this.router.go({ view: "station", id: station.id });
+                return;
+            }
             case "toggle-favorite": {
                 this.library.toggleStationFromCollection(
                     FAVORITES_COLLECTION_ID,

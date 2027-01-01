@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+    <g transform="translate(40 40)">
+        <rect id="book-1-fill" x="40" y="128" width="90" height="350" fill="none" stroke="none" stroke-width="32px"/>
+        <rect id="book-2-fill" x="190" y="40" width="102" height="440" fill="none" stroke="none" stroke-width="32px"/>
+    </g>
+    <rect x="40" y="128" width="90" height="350" fill="none" stroke="currentColor" stroke-width="32px"/>
+    <rect x="190" y="40" width="102" height="440" fill="none" stroke="currentColor" stroke-width="32px"/>
+    <g transform="rotate(-8 303 420)">
+        <rect x="380" y="155" width="90" height="335" fill="none" stroke="currentColor" stroke-width="32px"/>
+    </g>
+</svg>

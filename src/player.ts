@@ -120,7 +120,7 @@ export class Player {
         this.updateUi();
     }
 
-    public async play(station: RadioStation, isRetry: boolean = false): Promise<void> {
+    public async play(station: RadioStation, isRetry: boolean = false): Promise<boolean> {
         if (!isRetry) this.retryAttempt = 0;
         this.stop();  // IMPORTANT: reset all before moving forward
         const id = this.requestId;
@@ -132,18 +132,20 @@ export class Player {
 
         try {
             await this.withTimeout(this.loadStation(station), LOAD_TIMEOUT_MS);
-            if (id !== this.requestId) return;  // superseded or cancelled
+            if (id !== this.requestId) return false;  // superseded or cancelled
             this.state = "playing";
             this.retryAttempt = 0;  // connected again: next drop gets a fresh set of retries
             this.updatePlaybackControls();
+            return true;
         } catch (error) {
-            if (id !== this.requestId) return; // stale, ignore (e.g. AbortError)
+            if (id !== this.requestId) return false; // stale, ignore (e.g. AbortError)
             console.log(`Error loading station: ${error}`);
             if (this.retryAttempt > 0) {
                 this.scheduleReconnect();  // a retry failed, try the next delay
             } else {
                 this.stop();  // first load failed, likely a bad URL
             }
+            return false;
         }
     }
 

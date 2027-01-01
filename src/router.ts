@@ -2,8 +2,10 @@
 import type { ViewMode } from "./views/view-manager";
 
 export type Route =
-    | { view: Exclude<ViewMode, "collection"> }
-    | { view: "collection", id: string };
+    | { view: Exclude<ViewMode, "collection" | "station"> }
+    | { view: "collection", id: string }
+    | { view: "station", id: string | null };  // null: new station
+    ;
 
 export function parseRoute(hash: string): Route {
     // Remove initial `#` and optional `/`, split and remove URL-encoded chars
@@ -14,15 +16,22 @@ export function parseRoute(hash: string): Route {
             return { view: view };
         case "collection":
             return id ? { view, id } : { view: "library" };
+        case "station":
+            return { view, id: id && id !== "new" ? id : null };
         default:
             return { view: "favorites" };
     }
 }
 
 export function routeToHash(route: Route): string {
-    return route.view === "collection"
-        ? `#collection/${encodeURIComponent(route.id)}`
-        : `#/${route.view}`;
+    switch(route.view) {
+        case "collection":
+            return `#collection/${encodeURIComponent(route.id)}`;
+        case "station":
+            return `#station/${route.id ? encodeURIComponent(route.id) : "new"}`;
+        default:
+            return `#/${route.view}`;
+    }
 }
 
 

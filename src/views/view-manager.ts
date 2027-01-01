@@ -2,7 +2,7 @@
 import { type View } from "./view";
 
 
-export type ViewMode = "favorites" | "library" | "collection" | "history";
+export type ViewMode = "favorites" | "library" | "collection" | "history" | "add";
 
 
 export class ViewManager {
