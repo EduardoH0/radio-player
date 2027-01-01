@@ -34,15 +34,33 @@ export class RadioLibrary {
         );
     }
 
+    addStation(station: RadioStation): void {
+        // NOTE: `station.id` should be computed from station stream, otherwise
+        // this check does not make much sense, since ids are random.
+        if (this.stationsById.has(station.id)) {
+            throw new Error(`Duplicate station id: ${station.id}`);
+        }
+        this.stations.push(station);
+        this.stationsById.set(station.id, station);
+    }
+
+    updateStation(station: RadioStation): boolean {
+        const index = this.stations.findIndex(s => s.id === station.id);
+        if (index === -1) return false;
+        this.stations[index] = station;
+        this.stationsById.set(station.id, station);
+        return true;
+    }
+
     deleteStation(stationId: string): void {
+        const index = this.stations.findIndex(s => s.id === stationId);
+        if (index === -1) return;
+
         // Remove from collections
         for (const collection of this.collections) {
-            this.toggleStationFromCollection(collection.id, stationId);
+            collection.removeStation(stationId);
         }
         // Remove station
-        const index = this.stations.findIndex(
-            station => station.id === stationId
-        );
         this.stations.splice(index, 1);
         this.stationsById.delete(stationId);
     }
@@ -51,9 +69,7 @@ export class RadioLibrary {
         if (collectionId === FAVORITES_COLLECTION_ID) {
             return;
         }
-        const index = this.collections.findIndex(
-            collection => collection.id === collectionId
-        );
+        const index = this.collections.findIndex(c => c.id === collectionId);
         this.collections.splice(index, 1);
     }
 
