@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+    <path d="M155 490 L256 155 L357 490"
+        fill="none" stroke="currentColor" stroke-width="32"
+        stroke-linejoin="round"/>
+    <circle r="48" cx="256" cy="105"
+        fill="none" stroke="currentColor" stroke-width="30"/>
+    <path d="M174 440 L310 350"
+        fill="none" stroke="currentColor" stroke-width="30"/>
+    <path d="M338 440 L202 350"
+        fill="none" stroke="currentColor" stroke-width="30"/>
+
+    <!-- Left soundwaves -->
+    <path d="M177 65 Q148 105 177 145"
+        fill="none" stroke="currentColor" stroke-width="24"
+        stroke-linecap="butt"/>
+
+    <path d="M125 35 Q82 105 125 175"
+        fill="none" stroke="currentColor" stroke-width="26"
+        stroke-linecap="butt"/>
+
+    <!-- Right soundwaves -->
+    <path d="M335 65 Q364 105 335 145"
+        fill="none" stroke="currentColor" stroke-width="24"
+        stroke-linecap="butt"/>
+
+    <path d="M387 35 Q430 105 387 175"
+        fill="none" stroke="currentColor" stroke-width="26"
+        stroke-linecap="butt"/>
+</svg>
