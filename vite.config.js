@@ -3,6 +3,9 @@ import fs from "node:fs";
 
 export default defineConfig(({ command }) => ({
     base: command === "build" ? "/radio-player/" : "/",
+    // jSquash loads its .wasm with new URL(..., import.meta.url); Vite's dev
+    // pre-bundling would move the JS away from the .wasm and break that.
+    optimizeDeps: { exclude: ["@jsquash/webp"] },
 
     server: command === "serve"
         ? {
