@@ -4,7 +4,7 @@ import { createHistoryEntryElement } from "../elements/history-entry-element";
 
 
 export class HistoryView {
-    private readonly header: HTMLDivElement;
+    private readonly header: HTMLElement;
     private readonly container: HTMLDivElement;
     private readonly onCopy: (ok: boolean) => void;
     private readonly scrollRoot?: HTMLElement | null;
@@ -15,7 +15,7 @@ export class HistoryView {
     private query: string = "";
 
     constructor(
-        header: HTMLDivElement,
+        header: HTMLElement,
         container: HTMLDivElement,
         onCopy: (ok: boolean) => void,
         scrollRoot?: HTMLElement | null,
