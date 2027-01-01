@@ -3,6 +3,7 @@ import type { View } from "./view";
 import type { RadioStation } from "../models/radio-station";
 import { countryOptions } from "../models/countries";
 import { STATION_FIELDS, type StationDraft, type StationField } from "./station-fields";
+import { ArtworkPicker } from "../elements/artwork-picker";
 
 type Control = HTMLInputElement | HTMLSelectElement;
 type TestStatus = "testing" | "ok" | "failed" | null;
@@ -12,6 +13,9 @@ export interface StationEditorCallbacks {
     onCancel(): void;
     onTestStream(url: string, title: string): Promise<boolean>;
     confirmSaveUntested(): Promise<boolean>;
+    // Yet present only when signed in; without it the editor has not artwork field
+    uploadArtwork?: (image: Blob) => Promise<string>;
+    onArtworkUploadFailed(): void;
 }
 
 export class StationEditorView implements View {
@@ -24,9 +28,11 @@ export class StationEditorView implements View {
     private readonly callbacks: StationEditorCallbacks;
     private readonly controls = new Map<string, Control>();
     private readonly testStatus: HTMLSpanElement;
+    private readonly artwork: ArtworkPicker | null;
 
     private original: RadioStation | null = null;
     private testedUrl: string | null = null;
+    private saving = false;
 
     constructor(
         header: HTMLElement,
@@ -39,6 +45,10 @@ export class StationEditorView implements View {
 
         this.testStatus = document.createElement("span");
         this.testStatus.className = "station-test-status";
+
+        this.artwork = callbacks.uploadArtwork
+            ? new ArtworkPicker(callbacks.uploadArtwork)
+            : null;
 
         this.buildForm();
 
@@ -61,9 +71,12 @@ export class StationEditorView implements View {
         }
         this.setTestStatus(null);
 
+        this.artwork?.reset(station?.artwork);
     }
 
     private buildForm(): void {
+        if (this.artwork) this.form.append(this.artwork.element);
+
         for (const field of STATION_FIELDS) {
             const label = document.createElement("label");
             label.className = "station-field";
@@ -158,18 +171,39 @@ export class StationEditorView implements View {
     }
 
     private async save(): Promise<void> {
-        // Start from the original: keeps fields the form does not show for now... 
-        const draft: StationDraft = { ...this.original };
-        for (const field of STATION_FIELDS) {
-            field.write(draft, this.controls.get(field.key)!.value);
-        }
+        if (this.saving || this.artwork?.busy) return;
+        this.saving = true;
+        try {
+            // Start from the original: keeps fields the form does not show for now... 
+            const draft: StationDraft = { ...this.original };
+            for (const field of STATION_FIELDS) {
+                field.write(draft, this.controls.get(field.key)!.value);
+            }
 
-        if (draft.url !== this.testedUrl) {
-            const ok = await this.testStream();
-            if (!ok && !await this.callbacks.confirmSaveUntested()) return;
-        }
+            if (draft.url !== this.testedUrl) {
+                const ok = await this.testStream();
+                if (!ok && !await this.callbacks.confirmSaveUntested()) return;
+            }
 
-        this.callbacks.onSave(draft, this.original);
+            // Last step: nothing is upload if the user backs out above
+            if (this.artwork) {
+                try {
+                    const artwork = await this.artwork.resolve();
+                    if (artwork) draft.artwork = artwork;
+                    else delete draft.artwork;
+                } catch (error) {
+                    console.error(error);
+                    this.callbacks.onArtworkUploadFailed();
+                    return;
+                }
+            }
+
+            this.callbacks.onSave(draft, this.original);
+        } finally {
+            // An upload takes time. Without the flag, a second tap on Save would
+            // upload twice.
+            this.saving = false;
+        }
     }
 
     private setTestStatus(status: TestStatus): void {

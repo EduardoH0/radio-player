@@ -39,6 +39,8 @@ import { TopBar } from './elements/top-bar';
 
 import { PlayHistory } from './models/play-history';
 
+import { uploadImage } from './services/image-upload';
+
 
 export class App {
     private readonly player: Player;
@@ -157,6 +159,8 @@ export class App {
                     message: "Save the station anyway?",
                     confirmText: "Save",
                 }),
+                uploadArtwork: isSignedIn() ? uploadImage : undefined,
+                onArtworkUploadFailed: () => this.toast.show("Image upload failed", "error"),
             }
         );
 

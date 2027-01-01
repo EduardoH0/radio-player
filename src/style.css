@@ -379,7 +379,6 @@ select, input {
     width: 100%;
     object-fit: contain;
     display: block;
-    background-color: var(--color-2);
 }
 .station-content,
 .collection-content {
@@ -838,4 +837,31 @@ select, input {
 #station-editor-save-btn {
     background-color: var(--color-5);
     color: var(--color-2);
+}
+
+.artwork-picker-content {
+    width: 100%;
+    display: flex;
+    gap: 5px;
+}
+.artwork-picker-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+.artwork-picker-preview {
+    width: 150px;
+    aspect-ratio: 1/1;
+    min-width: 0;
+    object-fit: contain;
+}
+.artwork-picker-preview:is([src=""], :not([src])) {
+    background-color: var(--color-2);
+}
+#station-editor-choose-artwork-btn {
+    color: var(--color-2);
+    background-color: var(--color-5);
+}
+#station-editor-remove-artwork-btn {
+    background-color: var(--color-6);
 }
