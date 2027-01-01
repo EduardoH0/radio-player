@@ -60,9 +60,17 @@ button {
     border: none;
     background-color: transparent;
     box-sizing: border-box;
+    font-weight: 400;
     font-family: "Space Grotesk";
     -webkit-tap-highlight-color: transparent;
     color: inherit;
+}
+select, input {
+    color: var(--color-1);
+    border-top: 2px solid var(--color-1);
+    border-left: 2px solid var(--color-1);
+    border-bottom: 2px solid rgba(0,0,0,0.15);
+    border-right: 2px solid rgba(0,0,0,0.15);
 }
 
 #app {
@@ -247,7 +255,8 @@ button {
     display: flex;
     align-items: center;
 }
-#collection-view .view-header {
+#collection-view .view-header,
+#station-view .view-header {
     margin-bottom: 10px;
 }
 .view-title {
@@ -257,7 +266,7 @@ button {
     line-clamp: 3;
     overflow: hidden;
 }
-#create-collection-btn {
+#library-add-btn {
     margin-left: auto;
     height: 20px;
     width: 20px;
@@ -288,7 +297,8 @@ button {
     scrollbar-gutter: stable;
 }
 #collection-view-content,
-#history-view-content {
+#history-view-content,
+#station-view-content{
     padding-top: 0;
 }
 .view-content::-webkit-scrollbar {
@@ -724,7 +734,8 @@ button {
     gap: 8px;
 }
 .confirmation-dialog-btn, 
-.input-dialog-btn {
+.input-dialog-btn,
+.station-editor-form-btn {
     font-size: 1.2rem;
     padding: 2px 6px;
     border: 2px solid var(--color-1);
@@ -772,4 +783,59 @@ button {
 .toast[data-type="error"] {
     color: var(--color-1);
     background-color: var(--color-6);
+}
+
+#station-form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.station-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+.station-form-actions {
+    margin-left: auto;
+    display: flex;
+    gap: 5px;
+}
+.station-editor-select,
+.station-editor-input {
+    font-size: 1rem;
+    padding: 2px 8px;
+    padding-right: calc(4px + var(--size-close) + var(--right-margin));
+    box-sizing: border-box;
+    border-radius: 0;
+    outline: 0;
+
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.station-editor-select {
+    background-color: var(--color-2);
+    border-top: 2px solid var(--color-1);
+    border-left: 2px solid var(--color-1);
+}
+.station-editor-play-container {
+    display: flex;
+    gap: 5px;
+}
+.station-test-status {
+    height: 50%;
+    aspect-ratio: 1/1;
+    border: 2px solid var(--color-1);
+    box-shadow: 1px 1px var(--color-1);
+    border-radius: 50%;
+}
+#station-editor-test-btn {
+    flex: auto;
+    background-color: var(--color-4);
+}
+#station-editor-cancel-btn {
+    background-color: var(--color-6);
+}
+#station-editor-save-btn {
+    background-color: var(--color-5);
+    color: var(--color-2);
 }
