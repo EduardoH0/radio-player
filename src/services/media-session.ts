@@ -11,15 +11,24 @@ type Handlers = {
 
 type AudioSessionNavigator = Navigator & { audioSession?: { type: string } };
 
-const ARTWORK: MediaImage[] = [192, 512].map((size) => ({
+const DEFAULT_ARTWORK: MediaImage[] = [192, 512].map((size) => ({
     src: `${import.meta.env.BASE_URL}icons/icon-${size}.png`,
     sizes: `${size}x${size}`,
     type: "image/png"
 }));
 
+function artworkFor(station: RadioStation): MediaImage[] {
+    // No `sizes`: the image keeps its orignal aspect ratio, so it isn't
+    // always square. The browser should work out the size when loads it.
+    return station.artwork
+        ? [{ src: station.artwork, type: "image/webp" }]
+        : DEFAULT_ARTWORK;
+}
+
 
 export class MediaSessionService {
     private handlers: Handlers | null = null;
+    private artworkSrc: string | null = null;
 
     constructor() {
         // Safari 17+: treat the page as a media player, so iOS keeps the
@@ -59,7 +68,14 @@ export class MediaSessionService {
         const ms = navigator.mediaSession;
         // Created once and mutated afterwards: a new MediaMetadata makes
         // the OS reload the artwork
-        ms.metadata ??= new MediaMetadata({ artwork: ARTWORK });
+        ms.metadata ??= new MediaMetadata();
+
+        // Only on station change
+        const artworkSrc = station.artwork ?? "";
+        if (this.artworkSrc !== artworkSrc) {
+            this.artworkSrc = artworkSrc;
+            ms.metadata.artwork = artworkFor(station);
+        }
 
         const nextTitle = title ?? station.title;
         const nextArtist = title ? station.title : (station.tags?.join(" · ") ?? "");
@@ -87,6 +103,7 @@ export class MediaSessionService {
     clear(): void {
         navigator.mediaSession.metadata = null;
         navigator.mediaSession.playbackState = "none";
+        this.artworkSrc = null;
     }
 
     private trySet(
