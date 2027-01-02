@@ -1,6 +1,5 @@
 // index.ts
 import { parseIcyStream } from "../../src/services/metadata/icy-parser";
-import STATIONS from "./stations";
 
 interface Env {
     ENVIRONMENT: "development" | "production";
@@ -29,6 +28,10 @@ export default {
 
         const origin = request.headers.get("Origin");
 
+        if (!origin && env.ENVIRONMENT === "production") {
+            return new Response("No origin", { status: 403 });
+        }
+
         if (origin && !allowedOrigins.has(origin)) {
             return new Response("Origin not allowed", { status: 403 });
         }
@@ -56,11 +59,9 @@ export default {
             });
         }
 
-        const stationId = url.searchParams.get("station");
-        const stationUrl = stationId ? STATIONS[stationId] : undefined;
-
+        const stationUrl = parseStationUrl(url.searchParams.get("url"));
         if (!stationUrl) {
-            return new Response("Unknown station", {
+            return new Response("Invalid station URL", {
                 status: 400,
                 headers: corsHeaders
             });
@@ -127,6 +128,18 @@ export default {
         }
     }
 };
+
+function parseStationUrl(value: string | null): string | null {
+    if (!value || value.length > 2048) return null;
+    try {
+        const parsed = new URL(value);
+        return parsed.protocol === "https:" || parsed.protocol === "http:"
+            ? parsed.href
+            : null;
+    } catch {
+        return null;
+    }
+}
 
 function createMetadataStream(
     body: ReadableStream<Uint8Array>,
