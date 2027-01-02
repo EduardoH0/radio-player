@@ -7,11 +7,10 @@ export async function startWorkerSse(
     onMetadata: (title: string) => void,
     signal: AbortSignal
 ): Promise<void> {
-    const stationId = await hashStationUrl(url);
     if (signal.aborted) return;
 
     const endpoint = new URL("/metadata", WORKER_URL);
-    endpoint.searchParams.set("station", stationId);
+    endpoint.searchParams.set("url", url);
 
     const eventSource = new EventSource(endpoint);
 
@@ -64,15 +63,4 @@ export async function startWorkerSse(
             }
         }
     });
-}
-
-
-async function hashStationUrl(url: string): Promise<string> {
-    const normalizedUrl = new URL(url).href;
-    const data = new TextEncoder().encode(normalizedUrl);
-    const hash = await crypto.subtle.digest("SHA-256", data);
-
-    return Array.from(new Uint8Array(hash))
-        .map(byte => byte.toString(16).padStart(2, "0"))
-        .join("");
 }
